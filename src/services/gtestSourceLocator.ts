@@ -1,7 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { GTestCaseInfo } from '../models';
-import { decodeTextBufferCandidates } from '../utils';
+import { TextEncoding, decodeTextBufferForEncoding } from '../utils';
 
 export interface GTestSourceLocation {
   readonly filePath: string;
@@ -27,6 +27,8 @@ const sourceFileExtensions = new Set([
 ]);
 
 const gtestMacroPattern = /\b(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\s*\(\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)/g;
+
+const LINE_FEED_CHAR_CODE = 10;
 
 export async function findGTestSourceLocation(
   testCase: GTestCaseInfo,
@@ -88,21 +90,88 @@ export async function findGTestSourceLocations(
   return locations;
 }
 
+export function selectSourceTextDecodings(content: Uint8Array): string[] {
+  const buffer = Buffer.from(content);
+
+  const bomEncoding = findBomEncoding(buffer);
+  if (bomEncoding) {
+    const decoded = tryDecode(buffer, bomEncoding);
+    if (decoded !== undefined) {
+      return [decoded];
+    }
+  }
+
+  if (buffer.includes(0)) {
+    const utf16Decodings = (['utf16le', 'utf16be'] as const)
+      .map((encoding) => tryDecode(buffer, encoding))
+      .filter((decoded): decoded is string => decoded !== undefined);
+    if (utf16Decodings.length > 0) {
+      // A stray NUL does not guarantee UTF-16. Keep UTF-8/GB18030 as a
+      // fallback so otherwise valid source files remain searchable.
+      return [...utf16Decodings, ...selectFallbackDecodings(buffer)];
+    }
+  }
+
+  return selectFallbackDecodings(buffer);
+}
+
+function selectFallbackDecodings(buffer: Buffer): string[] {
+  for (const encoding of ['utf8', 'gb18030'] as const) {
+    const decoded = tryDecode(buffer, encoding);
+    if (decoded !== undefined) {
+      return [decoded];
+    }
+  }
+
+  return [];
+}
+
+function tryDecode(buffer: Buffer, encoding: TextEncoding): string | undefined {
+  try {
+    return decodeTextBufferForEncoding(buffer, encoding).replace(/^\uFEFF/, '');
+  } catch {
+    return undefined;
+  }
+}
+
+function findBomEncoding(buffer: Buffer): TextEncoding | undefined {
+  if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
+    return 'utf8';
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    return 'utf16le';
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+    return 'utf16be';
+  }
+  return undefined;
+}
+
 function findMacroMatches(content: string, filePath: string): IndexedMacroMatch[] {
   const matches: IndexedMacroMatch[] = [];
   gtestMacroPattern.lastIndex = 0;
   let match: RegExpExecArray | null;
+  let scannedIndex = 0;
+  let line = 0;
+  let lineStart = 0;
 
   while ((match = gtestMacroPattern.exec(content)) !== null) {
+    for (let index = scannedIndex; index < match.index; index += 1) {
+      if (content.charCodeAt(index) === LINE_FEED_CHAR_CODE) {
+        line += 1;
+        lineStart = index + 1;
+      }
+    }
+    scannedIndex = match.index;
+
     const [, suite, name] = match;
-    const position = getLineAndCharacter(content, match.index);
     matches.push({
       suite,
       name,
       location: {
         filePath,
-        line: position.line,
-        character: position.character,
+        line,
+        character: match.index - lineStart,
       },
     });
   }
@@ -141,17 +210,8 @@ function isCxxSourceFile(filePath: string): boolean {
 async function readTextFileCandidates(filePath: string): Promise<string[]> {
   try {
     const content = await fs.readFile(filePath);
-    return decodeTextBufferCandidates(content).map((decoded) => decoded.text);
+    return selectSourceTextDecodings(content);
   } catch {
     return [];
   }
-}
-
-function getLineAndCharacter(content: string, index: number): { line: number; character: number } {
-  const before = content.slice(0, index);
-  const lines = before.split(/\r?\n/);
-  return {
-    line: lines.length - 1,
-    character: lines[lines.length - 1].length,
-  };
 }

@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { SessionStore } from '../src/app/sessionStore';
 import { MappingIndex, PresetInfo, TargetInfo } from '../src/models';
 import { OutputLogger } from '../src/services/outputLogger';
+import { normalizePath } from '../src/utils';
 import { createMockOutputChannel } from './helpers';
 
 describe('session store', () => {
@@ -59,7 +60,7 @@ describe('session store', () => {
 
     const mapping: MappingIndex = {
       targets: new Map([[target.id, target]]),
-      sourceToTargets: new Map([['/src/main.cpp', [target.id]]]),
+      sourceToTargets: new Map([[normalizePath('/src/main.cpp'), [target.id]]]),
     };
     store.setMapping(mapping);
     assert.strictEqual(store.getTargets().length, 1);

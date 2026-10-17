@@ -197,7 +197,7 @@ describe('extension commands', () => {
     assert.strictEqual(builtTargetName, 'demo');
   });
 
-  it('buildTargetFromCurrentFile does not filter or expand the targets tree', async () => {
+  it('buildTargetFromCurrentFile applies the picked target as the tree filter and builds it', async () => {
     await activateExtension();
 
     let builtTargetName: string | undefined;
@@ -218,7 +218,7 @@ describe('extension commands', () => {
     assert.strictEqual(builtTargetName, 'demo');
     const targetsTreeView = mockedVscode.__mock.createdTreeViews.get('cmakerunner.targets');
     assert.ok(targetsTreeView);
-    assert.strictEqual(targetsTreeView?.description, undefined);
+    assert.strictEqual(targetsTreeView?.description, 'Filter: demo');
   });
 
   it('filterTargets reuses the auto-filtered target list and applies the selected target as the tree filter', async () => {

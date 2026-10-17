@@ -149,6 +149,30 @@ describe('workflow manager', () => {
     }
   });
 
+  it('buildTarget resolves without waiting for the test refresh callback', async () => {
+    const deps = createDeps();
+    let refreshStarted = false;
+    const refreshNeverCompletes = new Promise<void>(() => {});
+    const originalShowInformationMessage = vscode.window.showInformationMessage;
+    (vscode.window as any).showInformationMessage = async () => undefined;
+    try {
+      const manager = new WorkflowManager(
+        deps.configurationManager as never,
+        deps.taskExecutionEngine as never,
+        deps.logger as never,
+        deps.debugSessionManager as never,
+        () => {
+          refreshStarted = true;
+          return refreshNeverCompletes;
+        },
+      );
+      await manager.buildTarget(preset, target);
+      assert.strictEqual(refreshStarted, true);
+    } finally {
+      (vscode.window as any).showInformationMessage = originalShowInformationMessage;
+    }
+  });
+
   it('runTarget stops when pre-build fails', async () => {
     const deps = createDeps();
     let runCount = 0;

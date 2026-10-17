@@ -134,7 +134,7 @@ GoogleTest 用例会注册到 VS Code 内置的 **测试资源管理器**。
 - `cmakerunner.buildPreset`：对选中的 preset 执行 configure 并刷新目标
 - `cmakerunner.rebuildPreset`：对选中的 preset 重新执行 configure。清除缓存会清空构建目录，仅保留 `compile_commands.json`，下一次 configure 会重新生成全部内容
 - `cmakerunner.buildTarget`：构建解析到的目标
-- `cmakerunner.buildTargetFromCurrentFile`：构建当前活动源文件映射到的目标，不改变 Targets 视图的过滤或选中状态
+- `cmakerunner.buildTargetFromCurrentFile`：构建当前活动源文件映射到的目标，并将该目标应用为 Targets 视图的过滤条件并定位到它
 - `cmakerunner.runTarget`：构建并运行解析到的目标
 - `cmakerunner.debugTarget`：构建并调试解析到的目标
 - `cmakerunner.refreshGTests`：基于当前已发现目标重新发现 GoogleTest 用例并刷新测试资源管理器中的条目

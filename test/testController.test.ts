@@ -180,6 +180,36 @@ describe('test controller', () => {
 
       assert.deepStrictEqual(probed, [unitExecutablePath]);
     });
+
+    it('queues a follow-up discovery when one is requested while discovery is running', async () => {
+      let firstProbeStarted!: () => void;
+      let resolveFirstProbe!: (result: ProcessResult) => void;
+      const firstProbe = new Promise<void>((resolve) => {
+        firstProbeStarted = resolve;
+      });
+      let probeCount = 0;
+      processRunnerModule.runProcess = () => {
+        probeCount += 1;
+        if (probeCount === 1) {
+          firstProbeStarted();
+          return new Promise<ProcessResult>((resolve) => {
+            resolveFirstProbe = resolve;
+          });
+        }
+
+        return Promise.resolve(listResult);
+      };
+      const controller = await createController();
+
+      const firstDiscovery = controller.discover();
+      await firstProbe;
+      const secondDiscovery = controller.discover();
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      resolveFirstProbe(listResult);
+      await Promise.all([firstDiscovery, secondDiscovery]);
+
+      assert.strictEqual(probeCount, 2);
+    });
   });
 
   describe('run', () => {

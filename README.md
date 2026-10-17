@@ -128,7 +128,7 @@ The extension currently contributes these commands:
 - `cmakerunner.buildPreset`: configure the selected preset and refresh targets
 - `cmakerunner.rebuildPreset`: re-configure the selected preset. Cache clearing empties the build directory, keeping only `compile_commands.json`, so the next configure regenerates everything.
 - `cmakerunner.buildTarget`: build the resolved target
-- `cmakerunner.buildTargetFromCurrentFile`: build the target mapped to the active source file without changing the Targets view filter or selection
+- `cmakerunner.buildTargetFromCurrentFile`: build the target mapped to the active source file, applying it as the Targets view filter and revealing it
 - `cmakerunner.runTarget`: build and run the resolved target
 - `cmakerunner.debugTarget`: build and debug the resolved target
 - `cmakerunner.refreshGTests`: re-discover GoogleTest cases from the current targets and refresh Test Explorer items

@@ -661,7 +661,7 @@ src/services/workflowManager.ts
 - Build target
 - Run target
 - Debug target
-- 构建成功后通过 `onTargetBuilt` 回调通知测试刷新
+- 构建成功后通过 `onTargetBuilt` 回调异步通知测试刷新（不阻塞构建结果与后续 Run/Debug）
 - 统一处理构建失败与耗时统计
 
 ### 9.1 Configure preset
@@ -687,7 +687,7 @@ buildTarget(preset, target)
   ├─ buildTargetStep()
   │   ├─ 生成 build 命令
   │   ├─ 执行 VS Code Task
-  │   └─ 构建成功后通过 onTargetBuilt 回调刷新 GTest
+  │   └─ 构建成功后异步触发 onTargetBuilt 刷新 GTest（fire-and-forget，不阻塞）
   │
   └─ 构建成功后提示：
       ├─ Run
@@ -716,7 +716,7 @@ debugTarget()
 
 ### 9.5 GoogleTest 运行
 
-v0.4.0 起 GoogleTest 的运行与调试已完全迁移到 VS Code Test Explorer，由 `GTestTestController` 处理，`WorkflowManager` 不再参与。构建成功后会通过 `onTargetBuilt` 回调触发一次 `discover()`，详见第 10 节。
+v0.4.0 起 GoogleTest 的运行与调试已完全迁移到 VS Code Test Explorer，由 `GTestTestController` 处理，`WorkflowManager` 不再参与。构建成功后会异步触发一次 `discover()`（不阻塞成功提示与 Run/Debug），详见第 10 节。
 
 ## 10. GoogleTest 集成：`GTestTestController`
 
@@ -781,6 +781,8 @@ TEST_utils.exe
 ```
 
 也可以通过 `cmakerunner.gtests.executablePatterns` 配置其他模式，例如后缀模式 `*_test`、`*_tests`，或区分大小写的 CamelCase 模式 `*Test`；一旦设置，自定义模式会替换默认的 `test*` 规则。
+
+同一时间只运行一次发现；若发现进行中再次收到 `discover()` 请求，会在当前这一轮结束后补跑一次，避免连续构建时漏掉新生成的可执行文件。
 
 默认模式下不会识别以下类型的名称：
 
@@ -868,7 +870,8 @@ VS Code Test Explorer 的 Run 请求会：
 - 扫描 target 对应的 C/C++ 源文件（`.c/.cc/.cpp/.cxx/.h/.hh/.hpp/.hxx`）
 - 匹配 `TEST`、`TEST_F`、`TEST_P`、`TYPED_TEST`、`TYPED_TEST_P` 宏
 - 为 suite / name 生成候选变体（支持参数化前缀与类型化后缀）
-- 支持 UTF-8、UTF-16、GBK、GB18030 等编码
+- 按 `BOM → 无 BOM 含 NUL（UTF-16）→ UTF-8 → GB18030` 的顺序选择解码；常规文件只扫描一个解码结果，含 NUL 时额外保留 UTF-8/GB18030 回退候选（此前纯 ASCII 文件最多会尝试 6 种编码）
+- 行列位置通过单趟顺序扫描计算，避免逐匹配切分整段文本的高复杂度开销
 - 将测试项绑定到源码文件与行列位置
 
 定位是在用例注册完成后异步进行的：每个可执行文件的定位结果会缓存，并通过 generation 计数避免过期任务写回；节点较多时会按批次让出事件循环，避免阻塞界面。因此 Test Explorer 中的 GoogleTest case 可以跳转到对应测试宏。

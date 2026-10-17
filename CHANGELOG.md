@@ -1,5 +1,15 @@
 # CMake Runner
 
+## V0.5.2 2026-10-17
+### Enhancements
+* Refresh GoogleTest cases asynchronously after a successful build, so the build result, success notification, and follow-up Run/Debug actions are no longer blocked by test discovery
+* Speed up GoogleTest source location by selecting the expected text encoding instead of decoding every file with all supported encodings, and by computing line/column positions in a single forward scan
+* Build from the active source file now applies the selected target as the Targets view filter and reveals it, reversing the V0.5.1 behavior
+
+### Fixes
+* Keep UTF-8 files containing NUL bytes searchable for GoogleTest source locations
+* Queue a follow-up GoogleTest discovery when a refresh is requested while discovery is already running
+
 ## V0.5.1 2026-10-14
 ### Enhancements
 * Rename the GoogleTest per-case timeout to `cmakerunner.gtests.caseTimeoutSeconds` (default 60 seconds, `0` disables); the legacy `cmakerunner.gtests.caseTimeoutMs` value is honored when the new setting is absent

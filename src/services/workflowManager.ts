@@ -148,7 +148,9 @@ export class WorkflowManager {
     });
 
     if (result.succeeded) {
-      await this.refreshTestsAfterBuild(preset, target);
+      // Fire-and-forget: test discovery must not block the build result,
+      // the success notification, or the follow-up Run/Debug actions.
+      void this.refreshTestsAfterBuild(preset, target);
     }
 
     return result;

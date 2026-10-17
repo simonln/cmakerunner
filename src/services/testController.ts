@@ -45,6 +45,7 @@ export class GTestTestController implements vscode.Disposable {
   private readonly executableLocations = new Map<string, Promise<Map<string, GTestSourceLocation>>>();
   private readonly disposables: vscode.Disposable[] = [];
   private discoverInProgress?: Promise<void>;
+  private discoveryQueued = false;
   private discoveryGeneration = 0;
 
   public constructor(
@@ -80,13 +81,25 @@ export class GTestTestController implements vscode.Disposable {
     await this.ensureInitialized?.();
 
     if (this.discoverInProgress) {
+      // A request that arrives mid-discovery must not be lost: run once more
+      // after the current pass so newly built executables are picked up.
+      this.discoveryQueued = true;
       return this.discoverInProgress;
     }
 
-    this.discoverInProgress = this.discoverExecutables().finally(() => {
-      this.discoverInProgress = undefined;
-    });
+    this.discoverInProgress = this.runDiscoveryLoop();
     return this.discoverInProgress;
+  }
+
+  private async runDiscoveryLoop(): Promise<void> {
+    try {
+      do {
+        this.discoveryQueued = false;
+        await this.discoverExecutables();
+      } while (this.discoveryQueued);
+    } finally {
+      this.discoverInProgress = undefined;
+    }
   }
 
   private async discoverExecutables(): Promise<void> {

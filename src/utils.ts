@@ -1,7 +1,7 @@
 import * as path from 'path';
 
 type JsonEncoding = 'utf8' | 'utf16le' | 'utf16be';
-type TextEncoding = JsonEncoding | 'gb18030' | 'gbk' | 'gb2312';
+export type TextEncoding = JsonEncoding | 'gb18030' | 'gbk' | 'gb2312';
 
 interface ParsedJsonBuffer<T> {
   readonly value: T;
@@ -132,6 +132,10 @@ export function decodeTextBuffer(content: Uint8Array): DecodedTextBuffer {
   }
 
   throw new Error('Unable to decode text content with supported encodings');
+}
+
+export function decodeTextBufferForEncoding(content: Uint8Array, encoding: TextEncoding): string {
+  return decodeBuffer(Buffer.from(content), encoding);
 }
 
 export function decodeTextBufferCandidates(content: Uint8Array): DecodedTextBuffer[] {
