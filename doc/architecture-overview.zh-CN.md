@@ -20,7 +20,7 @@ Run / Debug Target
 发现并运行 GoogleTest
 ```
 
-插件名称为 `CMake Runner`，当前版本 `0.4.9`，入口定义在 `package.json`：
+插件名称为 `CMake Runner`，当前版本 `0.5.2`，入口定义在 `package.json`：
 
 ```text
 main: ./out/src/extension.js
@@ -41,36 +41,34 @@ TypeScript 源码位于 `src/`，编译输出位于 `out/`。`out/` 是生成目
 当前项目可以划分为以下几层：
 
 ```text
-┌────────────────────────────────────────────┐
-│ VS Code Extension Runtime                  │
-│ activate / commands / TreeView / Test API  │
-├────────────────────────────────────────────┤
-│ UI Presentation Layer                      │
-│ PresetTreeDataProvider                     │
-│ TargetTreeDataProvider                     │
-│ FilterMatcher                              │
-├────────────────────────────────────────────┤
-│ Workflow Orchestration Layer               │
-│ WorkflowManager                            │
-│ GTestTestController                        │
-│ DebugSessionManager                        │
-├────────────────────────────────────────────┤
-│ Domain / Metadata Layer                    │
-│ PresetProvider                             │
-│ MappingEngine                              │
-│ models.ts                                  │
-│ gtestParser                                │
-│ gtestSourceLocator                         │
-├────────────────────────────────────────────┤
-│ VS Code / OS Integration Layer             │
-│ TaskExecutionEngine                        │
-│ ConfigurationManager                       │
-│ windowsTooling                             │
-│ OutputLogger                               │
-└────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ VS Code Extension Runtime                                    │
+│ activate / commands / TreeView / Test API                    │
+├──────────────────────────────────────────────────────────────┤
+│ App / State Layer                                            │
+│ SessionStore（唯一状态源）/ SessionLoader                    │
+│ commandGuards / commands/*                                   │
+├──────────────────────────────────────────────────────────────┤
+│ UI Presentation Layer                                        │
+│ PresetsView / TargetsView / TargetPicker                     │
+│ PresetTreeDataProvider / TargetTreeDataProvider              │
+│ FilterMatcher                                                │
+├──────────────────────────────────────────────────────────────┤
+│ Workflow Orchestration Layer                                 │
+│ WorkflowManager / GTestTestController / DebugSessionManager  │
+│ BuildDirectoryCleaner                                        │
+├──────────────────────────────────────────────────────────────┤
+│ Domain / Metadata Layer                                      │
+│ PresetProvider / MappingEngine / models.ts                   │
+│ gtestParser / gtestSourceLocator                             │
+├──────────────────────────────────────────────────────────────┤
+│ VS Code / OS Integration Layer                               │
+│ TaskExecutionEngine / ProcessRunner / ConfigurationManager   │
+│ windowsTooling / OutputLogger                                │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-当前分层并不是严格隔离的。其中 `extension.ts` 仍然承担较多状态管理、命令注册和 UI 编排职责。
+当前分层并不是严格隔离的，但状态已经集中：`extension.ts` 只负责组装，状态由 `SessionStore` 统一维护，命令处理拆分到 `src/app/commands/`，视图通过订阅 `SessionStore` 事件刷新。
 
 ## 3. 目录结构
 
@@ -161,7 +159,7 @@ psgmrunner/
 src/extension.ts
 ```
 
-`extension.ts` 现在只做 Composition Root：创建服务、视图与命令上下文，然后注册命令和可见性触发器，本身不保存业务状态。核心职责：
+`extension.ts` 只做 Composition Root（约 120 行）：创建服务、视图与命令上下文，然后注册命令和可见性触发器，本身不保存业务状态。核心职责：
 
 - 获取第一个 workspace folder
 - 创建核心服务实例（含 `SessionStore` / `SessionLoader`）
@@ -716,7 +714,7 @@ debugTarget()
 
 ### 9.5 GoogleTest 运行
 
-v0.4.0 起 GoogleTest 的运行与调试已完全迁移到 VS Code Test Explorer，由 `GTestTestController` 处理，`WorkflowManager` 不再参与。构建成功后会异步触发一次 `discover()`（不阻塞成功提示与 Run/Debug），详见第 10 节。
+v0.4.0 起 GoogleTest 的运行与调试已完全迁移到 VS Code Test Explorer，由 `GTestTestController` 处理，`WorkflowManager` 不再参与。构建成功后，`WorkflowManager` 通过 `onTargetBuilt` 回调异步触发 GTest 刷新（fire-and-forget，不阻塞成功提示与 Run/Debug），详见第 10 节。
 
 ## 10. GoogleTest 集成：`GTestTestController`
 
@@ -1165,6 +1163,8 @@ tests.createTestController
 extensions.all
 ```
 
+另外 `debug.stopDebugging` 用于测试调试取消（见第 10.4 节）。
+
 ### 14.2 操作系统依赖
 
 Windows：
@@ -1270,7 +1270,7 @@ extension.test.ts
 
 ### 15.4 VS Code Mock
 
-测试通过以下文件模拟 VS Code API：
+测试通过以下文件模拟 VS Code API（实际目录位于 `test/`，编译后位于 `out/test/`）：
 
 ```text
 test/vscode-mock.js
@@ -1285,11 +1285,11 @@ npm test
       → test/test-files.js 自动发现 out/test/**/*.test.js
 ```
 
-新增 `test/*.test.ts` 无需手工登记，未列入 `preferredOrder` 的套件会自动追加到末尾。最近一次实测结果（2026-09-14）：
+新增 `test/*.test.ts` 无需手工登记，未列入 `preferredOrder` 的套件会自动追加到末尾。最近一次实测结果（2026-10-22，V0.5.2）：
 
 ```text
-13 suites
-149 passing
+16 个测试文件
+192 passing
 ```
 
 ## 16. 当前架构的主要优点
@@ -1348,6 +1348,14 @@ compile_commands.json 假 fallback
 测试运行无超时、无法中断
   → processRunner 提供超时与 token 取消（杀进程树），
     cmakerunner.gtests.caseTimeoutSeconds 可配置
+```
+
+### 17.1.1 V0.5.2 变更
+
+```text
+构建后的 GoogleTest 刷新改为异步（onTargetBuilt，fire-and-forget）
+  → 不再阻塞构建成功提示与 Run/Debug
+  → 发现进行中的新请求会在本轮结束后补跑一次
 ```
 
 ### 17.2 GoogleTest 发现策略（V0.5.0 已改进）

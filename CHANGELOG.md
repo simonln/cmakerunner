@@ -1,5 +1,10 @@
 # CMake Runner
 
+## V0.5.3 2026-11-02
+### Fixes
+* Show GoogleTest process output in the individual test case's output view in Test Explorer by associating the output with the test item
+* Normalize both LF and CRLF line endings in appended test output, avoiding doubled carriage returns
+
 ## V0.5.2 2026-10-17
 ### Enhancements
 * Refresh GoogleTest cases asynchronously after a successful build, so the build result, success notification, and follow-up Run/Debug actions are no longer blocked by test discovery

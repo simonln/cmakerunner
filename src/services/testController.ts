@@ -337,7 +337,7 @@ export class GTestTestController implements vscode.Disposable {
           token,
         });
         const duration = Date.now() - startedAt;
-        appendProcessOutput(run, result);
+        appendProcessOutput(run, result, entry.item);
 
         if (result.cancelled) {
           run.skipped(entry.item);
@@ -486,10 +486,12 @@ function globToRegExpSource(pattern: string): string {
   return source;
 }
 
-function appendProcessOutput(run: vscode.TestRun, result: ProcessResult): void {
+function appendProcessOutput(run: vscode.TestRun, result: ProcessResult, test: vscode.TestItem): void {
   const output = `${result.stdout}${result.stderr}`;
   if (output) {
-    run.appendOutput(output.replace(/\n/g, '\r\n'));
+    // Associate the output with the test item: VS Code only shows output in a
+    // test case's output view when the item is passed to appendOutput.
+    run.appendOutput(output.replace(/\r?\n/g, '\r\n'), undefined, test);
   }
 }
 

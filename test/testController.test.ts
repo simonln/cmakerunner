@@ -12,9 +12,10 @@ import { GTestTestController, matchesGTestExecutableName } from '../src/services
 import { createMockOutputChannel } from './helpers';
 
 interface RecordedEvent {
-  readonly type: 'passed' | 'failed' | 'skipped' | 'enqueued' | 'started' | 'end';
+  readonly type: 'passed' | 'failed' | 'skipped' | 'enqueued' | 'started' | 'end' | 'output';
   readonly id: string;
   readonly message?: string;
+  readonly output?: string;
 }
 
 interface TargetDefinition {
@@ -223,7 +224,11 @@ describe('test controller', () => {
         message: (message as { message?: string } | undefined)?.message,
       }),
       skipped: (item: vscode.TestItem) => events.push({ type: 'skipped', id: item.id }),
-      appendOutput: () => {},
+      appendOutput: (output: string, _location?: vscode.Location, test?: vscode.TestItem) => events.push({
+        type: 'output',
+        id: test?.id ?? '',
+        output,
+      }),
       end: () => events.push({ type: 'end', id: '' }),
     }) as unknown as vscode.TestRun;
 
@@ -251,6 +256,23 @@ describe('test controller', () => {
       const events = await runSingleCase({ exitCode: 0, stdout: '', stderr: '', timedOut: false, cancelled: false });
 
       assert.deepStrictEqual(events.map((event) => event.type), ['enqueued', 'started', 'passed', 'end']);
+    });
+
+    it('associates process output with the test case', async () => {
+      const events = await runSingleCase({
+        exitCode: 0,
+        stdout: 'hello from gtest\r\nsecond line\n',
+        stderr: 'warning\r\n',
+        timedOut: false,
+        cancelled: false,
+      });
+
+      const started = events.find((event) => event.type === 'started');
+      const output = events.find((event) => event.type === 'output');
+      assert.ok(started);
+      assert.ok(output);
+      assert.strictEqual(output.id, started.id);
+      assert.strictEqual(output.output, 'hello from gtest\r\nsecond line\r\nwarning\r\n');
     });
 
     it('marks a test as failed with the process error output', async () => {
