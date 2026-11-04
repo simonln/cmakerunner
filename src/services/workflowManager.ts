@@ -239,7 +239,7 @@ export class WorkflowManager {
   }
 }
 
-const SHOW_TERMINAL_ACTION = 'Show Terminal';
+const SHOW_TERMINAL_ACTION = 'Show Details';
 
 function getMonotonicNow(): number {
   return typeof performance !== 'undefined' && typeof performance.now === 'function'

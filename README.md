@@ -135,7 +135,7 @@ The extension currently contributes these commands:
 - `cmakerunner.filterTargets`: filter visible targets and source nodes
 - `cmakerunner.clearTargetFilter`: clear the current target filter
 
-Build, configure, and run failures raise an error notification with a **Show Terminal** action that focuses the integrated terminal panel so you can inspect the task output.
+Build, configure, and run failures raise an error notification with a **Show Details** action that focuses the integrated terminal panel so you can inspect the task output.
 
 ## Configuration
 

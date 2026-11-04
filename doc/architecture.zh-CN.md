@@ -360,7 +360,7 @@ __cmakerunner_oldpwd="$PWD"; cd '<binaryDir>' && { <command>; __cmakerunner_stat
 - Run target
 - Debug target
 - 构建成功后通过 `onTargetBuilt` 回调异步触发 GoogleTest 刷新（fire-and-forget，不阻塞成功提示与后续 Run/Debug）
-- 统一处理构建失败通知（带 **Show Terminal** 按钮）
+- 统一处理构建失败通知（带 **Show Details** 按钮）
 
 ```text
 buildPreset(preset)

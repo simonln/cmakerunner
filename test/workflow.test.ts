@@ -213,7 +213,7 @@ describe('workflow manager', () => {
     const executedCommands: string[] = [];
     (vscode.window as any).showErrorMessage = async (_message: string, ...actions: string[]) => {
       offeredActions = actions;
-      return 'Show Terminal';
+      return 'Show Details';
     };
     (vscode.commands as any).executeCommand = async (command: string) => {
       executedCommands.push(command);
@@ -223,7 +223,7 @@ describe('workflow manager', () => {
       const manager = new WorkflowManager(deps.configurationManager as never, deps.taskExecutionEngine as never, deps.logger as never, deps.debugSessionManager as never);
       await manager.buildTarget(preset, target);
       await flushAsync();
-      assert.deepStrictEqual(offeredActions, ['Show Terminal']);
+      assert.deepStrictEqual(offeredActions, ['Show Details']);
       assert.ok(executedCommands.includes('workbench.action.terminal.focus'));
     } finally {
       (vscode.window as any).showErrorMessage = originalShowErrorMessage;
@@ -242,7 +242,7 @@ describe('workflow manager', () => {
     (vscode.window as any).showErrorMessage = async (message: string, ...actions: string[]) => {
       shown = message;
       offeredActions = actions;
-      return 'Show Terminal';
+      return 'Show Details';
     };
     (vscode.commands as any).executeCommand = async (command: string) => {
       executedCommands.push(command);
@@ -253,7 +253,7 @@ describe('workflow manager', () => {
       await manager.runTarget(preset, target, false);
       await flushAsync();
       assert.ok(shown.includes('Run failed'));
-      assert.deepStrictEqual(offeredActions, ['Show Terminal']);
+      assert.deepStrictEqual(offeredActions, ['Show Details']);
       assert.ok(executedCommands.includes('workbench.action.terminal.focus'));
     } finally {
       (vscode.window as any).showErrorMessage = originalShowErrorMessage;

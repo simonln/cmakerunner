@@ -1,5 +1,9 @@
 # CMake Runner
 
+## V0.5.4 2026-11-04
+### Enhancements
+* Rename the build, configure, and run failure notification action from **Show Terminal** to **Show Details**; the action still focuses the integrated terminal so the task output can be inspected
+
 ## V0.5.3 2026-11-02
 ### Fixes
 * Show GoogleTest process output in the individual test case's output view in Test Explorer by associating the output with the test item
