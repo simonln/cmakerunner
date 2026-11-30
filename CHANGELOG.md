@@ -1,5 +1,9 @@
 # CMake Runner
 
+## V0.5.5 2026-12-01
+### Fixes
+* Show only **Build Preset** inline on preset rows and **Build Target** inline on target rows, moving **Rebuild Preset**, **Run Target**, and **Debug Target** to the right-click menu to prevent accidental clicks on adjacent icons
+
 ## V0.5.4 2026-11-04
 ### Enhancements
 * Rename the build, configure, and run failure notification action from **Show Terminal** to **Show Details**; the action still focuses the integrated terminal so the task output can be inspected

@@ -34,9 +34,9 @@ describe('package manifest', () => {
   });
 
   it('shows a single inline action on target rows', () => {
-    assert.deepStrictEqual(inlineCommandsFor('target'), ['cmakerunner.debugTarget']);
-    assert.deepStrictEqual(groupsFor('cmakerunner.debugTarget'), ['inline@1']);
-    assert.deepStrictEqual(groupsFor('cmakerunner.buildTarget'), ['1_actions@1']);
-    assert.deepStrictEqual(groupsFor('cmakerunner.runTarget'), ['1_actions@2']);
+    assert.deepStrictEqual(inlineCommandsFor('target'), ['cmakerunner.buildTarget']);
+    assert.deepStrictEqual(groupsFor('cmakerunner.buildTarget'), ['inline@1']);
+    assert.deepStrictEqual(groupsFor('cmakerunner.runTarget'), ['1_actions@1']);
+    assert.deepStrictEqual(groupsFor('cmakerunner.debugTarget'), ['1_actions@2']);
   });
 });
