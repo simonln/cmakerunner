@@ -4,7 +4,7 @@ import { PresetInfo } from '../models';
 export class PresetTreeItem extends vscode.TreeItem {
   public constructor(public readonly preset: PresetInfo, isSelected: boolean) {
     super(preset.displayName, vscode.TreeItemCollapsibleState.None);
-    this.description = isSelected ? 'Current' : preset.name;
+    this.description = preset.name;
     this.tooltip = [preset.displayName, preset.binaryDir, preset.description].filter(Boolean).join('\n');
     this.contextValue = 'preset';
     this.iconPath = isSelected ? new vscode.ThemeIcon('check') : new vscode.ThemeIcon('gear');

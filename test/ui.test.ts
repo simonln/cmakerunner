@@ -80,7 +80,8 @@ describe('ui', () => {
         sourceDir: '/src',
       };
       const item = new PresetTreeItem(preset, true);
-      assert.strictEqual(item.description, 'Current');
+      assert.strictEqual(item.description, 'debug');
+      assert.strictEqual((item.iconPath as { id?: string }).id, 'check');
     });
 
     it('should include command and tooltip details', () => {

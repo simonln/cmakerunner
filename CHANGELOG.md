@@ -1,5 +1,9 @@
 # CMake Runner
 
+## V0.5.6 2026-12-03
+### Fixes
+* Remove the redundant **Current** label from the selected preset row in the Presets view
+
 ## V0.5.5 2026-12-01
 ### Fixes
 * Show only **Build Preset** inline on preset rows and **Build Target** inline on target rows, moving **Rebuild Preset**, **Run Target**, and **Debug Target** to the right-click menu to prevent accidental clicks on adjacent icons
